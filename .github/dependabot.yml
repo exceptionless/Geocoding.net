@@ -10,9 +10,14 @@ updates:
       patterns:
         - "Microsoft.Extensions.*"
         - "System.Text.Json"
-    xunit:
+    testing:
       patterns:
         - "xunit*"
+        - "Microsoft.NET.Test.Sdk"
+    build-tools:
+      patterns:
+        - "AsyncFixer"
+        - "MinVer"
 
 - package-ecosystem: npm
   directory: "/docs"

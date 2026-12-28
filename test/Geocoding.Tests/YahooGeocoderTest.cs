@@ -1,7 +1,6 @@
 ﻿#pragma warning disable CS0618
 using System.Globalization;
 using System.Net;
-using System.Net.Http;
 using System.Reflection;
 using Geocoding.Tests.Utility;
 using Geocoding.Yahoo;

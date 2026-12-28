@@ -1,5 +1,5 @@
-using Geocoding.Extensions;
 using System.Text.Json.Serialization;
+using Geocoding.Extensions;
 using Xunit;
 
 namespace Geocoding.Tests.Serialization;

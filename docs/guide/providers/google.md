@@ -38,6 +38,19 @@ IEnumerable<Address> results = await geocoder.GeocodeAsync(
     cancellationToken);
 ```
 
+## Reuse an HttpClient
+
+By default, each request creates and disposes its own `HttpClient`. For busy or long-running apps, pass in a client that you manage:
+
+```csharp
+// Create once and share it, or get one from IHttpClientFactory.
+var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+IGeocoder geocoder = new GoogleGeocoder("your-google-api-key", httpClient);
+```
+
+- You own the client. The geocoder never disposes it.
+- Set the timeout, proxy, and handlers on the client. Setting `GoogleGeocoder.Proxy` as well throws an `InvalidOperationException`.
+
 ## Provider-Specific Features
 
 - `GoogleAddress` exposes address components and partial-match signals.

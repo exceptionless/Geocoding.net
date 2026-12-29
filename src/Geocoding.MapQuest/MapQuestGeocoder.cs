@@ -158,6 +158,7 @@ public class MapQuestGeocoder : IGeocoder, IBatchGeocoder
                 }
             }
         }
+
         return r!;
     }
 
@@ -188,6 +189,7 @@ public class MapQuestGeocoder : IGeocoder, IBatchGeocoder
                 var u = $"{f.RequestUri}json={WebUtility.UrlEncode(f.RequestBody)}&";
                 requestUri = new Uri(u, UriKind.Absolute);
             }
+
             break;
             case "POST":
             case "PUT":
@@ -195,6 +197,7 @@ public class MapQuestGeocoder : IGeocoder, IBatchGeocoder
             {
                 requestUri = f.RequestUri;
             }
+
             break;
         }
 

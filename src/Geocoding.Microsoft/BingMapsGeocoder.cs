@@ -142,6 +142,7 @@ public class BingMapsGeocoder : IGeocoder
             builder.Append("=");
             builder.Append(BingUrlEncode(pair.Value));
         }
+
         return builder.ToString();
     }
 
@@ -227,9 +228,11 @@ public class BingMapsGeocoder : IGeocoder
             {
                 sb.Append('&');
             }
+
             sb.Append(String.Format(format, BingUrlEncode(parameter)));
             return false;
         }
+
         return first;
     }
 

@@ -130,6 +130,7 @@ public class HereGeocoder : IGeocoder
             builder.Append("=");
             builder.Append(UrlEncode(pair.Value));
         }
+
         return builder.ToString();
     }
 

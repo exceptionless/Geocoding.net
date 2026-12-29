@@ -334,6 +334,7 @@ public class OAuthBase
         {
             normalizedUrl += ":" + url.Port;
         }
+
         normalizedUrl += url.AbsolutePath;
         normalizedRequestParameters = NormalizeRequestParameters(parameters);
 

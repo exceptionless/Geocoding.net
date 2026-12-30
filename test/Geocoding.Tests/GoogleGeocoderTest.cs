@@ -218,6 +218,86 @@ public class GoogleGeocoderTest : GeocoderTest
         Assert.Contains("socket failure", exception.InnerException!.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Geocode_WithSuppliedHttpClient_ReusesClientWithoutDisposingIt()
+    {
+        // Arrange
+        var requests = new List<Uri?>();
+        using var client = CreateZeroResultsClient(requests);
+        var geocoder = new GoogleGeocoder("test-key", client);
+
+        // Act
+        await geocoder.GeocodeAsync("first", TestContext.Current.CancellationToken);
+        await geocoder.ReverseGeocodeAsync(38.8976777, -77.036517, TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync("https://example.com/", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(3, requests.Count);
+        Assert.Contains("key=test-key", requests[0]!.Query, StringComparison.Ordinal);
+        Assert.Contains("latlng=", requests[1]!.Query, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Geocode_WithBusinessKeyAndSuppliedHttpClient_SendsSignedRequest()
+    {
+        // Arrange
+        var requests = new List<Uri?>();
+        using var client = CreateZeroResultsClient(requests);
+        var geocoder = new GoogleGeocoder(new BusinessKey("client-id", "vNIXE0xscrmjlyV-12Nj_BvUPaw="), client);
+
+        // Act
+        await geocoder.GeocodeAsync("first", TestContext.Current.CancellationToken);
+
+        // Assert
+        var request = Assert.Single(requests);
+        Assert.Contains("client=client-id", request!.Query, StringComparison.Ordinal);
+        Assert.Contains("signature=", request.Query, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Geocode_WithoutSuppliedHttpClient_DisposesBuiltClient()
+    {
+        // Arrange
+        var geocoder = new TestableGoogleGeocoder(new TestHttpMessageHandler((_, _) => TestHttpMessageHandler.CreateResponseAsync(HttpStatusCode.OK, body: ZeroResultsBody)));
+
+        // Act
+        await geocoder.GeocodeAsync("first", TestContext.Current.CancellationToken);
+
+        // Assert
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => geocoder.LastBuiltClient!.GetAsync("https://example.com/", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Constructor_NullHttpClient_ThrowsArgumentNullException()
+    {
+        // Act & Assert
+        Assert.Equal("httpClient", Assert.Throws<ArgumentNullException>(() => new GoogleGeocoder("test-key", null!)).ParamName);
+        Assert.Equal("httpClient", Assert.Throws<ArgumentNullException>(() => new GoogleGeocoder(new BusinessKey("client-id", "vNIXE0xscrmjlyV-12Nj_BvUPaw="), null!)).ParamName);
+    }
+
+    [Fact]
+    public void Proxy_WithSuppliedHttpClient_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        using var client = new HttpClient();
+        var geocoder = new GoogleGeocoder("test-key", client);
+
+        // Act & Assert
+        Assert.Throws<InvalidOperationException>(() => geocoder.Proxy = new WebProxy("http://localhost:8888"));
+        Assert.Null(geocoder.Proxy);
+    }
+
+    private const string ZeroResultsBody = "<GeocodeResponse><status>ZERO_RESULTS</status></GeocodeResponse>";
+
+    private static HttpClient CreateZeroResultsClient(ICollection<Uri?> requests)
+    {
+        return new HttpClient(new TestHttpMessageHandler((request, _) =>
+        {
+            requests.Add(request.RequestUri);
+            return TestHttpMessageHandler.CreateResponseAsync(HttpStatusCode.OK, body: ZeroResultsBody);
+        }));
+    }
+
     private static bool HasShortName(GoogleAddress address, string shortName)
     {
         return address.Components.Any(component => String.Equals(component.ShortName, shortName, StringComparison.Ordinal));
@@ -232,9 +312,11 @@ public class GoogleGeocoderTest : GeocoderTest
             _handler = handler;
         }
 
+        public HttpClient? LastBuiltClient { get; private set; }
+
         protected override HttpClient BuildClient()
         {
-            return new HttpClient(_handler, disposeHandler: false);
+            return LastBuiltClient = new HttpClient(_handler, disposeHandler: false);
         }
     }
 }

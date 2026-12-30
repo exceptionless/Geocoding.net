@@ -16,7 +16,10 @@ public class GoogleGeocoder : IGeocoder
 {
     private string? _apiKey;
     private BusinessKey? _businessKey;
+    private IWebProxy? _proxy;
+    private readonly HttpClient? _httpClient;
     private const string KeyMessage = "Only one of BusinessKey or ApiKey should be set on the GoogleGeocoder.";
+    private const string ProxyMessage = "Proxy can not be set when an HttpClient is supplied. Configure the proxy on the supplied HttpClient instead.";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GoogleGeocoder"/> class.
@@ -41,6 +44,28 @@ public class GoogleGeocoder : IGeocoder
     public GoogleGeocoder(string apiKey)
     {
         ApiKey = apiKey;
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="GoogleGeocoder"/> class that sends requests with the supplied HTTP client.
+    /// </summary>
+    /// <param name="businessKey">The Google business key used to sign requests.</param>
+    /// <param name="httpClient">The HTTP client used for every request. The caller owns it; the geocoder never disposes it.</param>
+    public GoogleGeocoder(BusinessKey businessKey, HttpClient httpClient)
+        : this(businessKey)
+    {
+        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="GoogleGeocoder"/> class that sends requests with the supplied HTTP client.
+    /// </summary>
+    /// <param name="apiKey">The Google Maps API key.</param>
+    /// <param name="httpClient">The HTTP client used for every request. The caller owns it; the geocoder never disposes it.</param>
+    public GoogleGeocoder(string apiKey, HttpClient httpClient)
+        : this(apiKey)
+    {
+        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
     }
 
     /// <summary>
@@ -80,7 +105,19 @@ public class GoogleGeocoder : IGeocoder
     /// <summary>
     /// Gets or sets the proxy used for Google requests.
     /// </summary>
-    public IWebProxy? Proxy { get; set; }
+    /// <exception cref="InvalidOperationException">An HTTP client was supplied. Configure the proxy on that client instead.</exception>
+    public IWebProxy? Proxy
+    {
+        get { return _proxy; }
+        set
+        {
+            if (value is not null && _httpClient is not null)
+                throw new InvalidOperationException(ProxyMessage);
+
+            _proxy = value;
+        }
+    }
+
     /// <summary>
     /// Gets or sets the language used for results.
     /// </summary>
@@ -199,7 +236,8 @@ public class GoogleGeocoder : IGeocoder
     {
         try
         {
-            using var client = BuildClient();
+            using var ownedClient = _httpClient is null ? BuildClient() : null;
+            var client = _httpClient ?? ownedClient!;
             using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
@@ -217,7 +255,8 @@ public class GoogleGeocoder : IGeocoder
     }
 
     /// <summary>
-    /// Builds the HTTP client used for Google requests.
+    /// Builds the HTTP client used for a single Google request, which is disposed when the request completes.
+    /// Not called when an HTTP client was supplied to the constructor.
     /// </summary>
     /// <returns>The configured HTTP client.</returns>
     protected virtual HttpClient BuildClient()

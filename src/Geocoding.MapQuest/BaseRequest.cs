@@ -142,6 +142,6 @@ public abstract class BaseRequest
     /// <inheritdoc />
     public override string ToString()
     {
-        return this.RequestBody;
+        return RequestBody;
     }
 }

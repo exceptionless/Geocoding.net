@@ -260,6 +260,7 @@ public class AzureMapsGeocoder : IGeocoder
                     EvaluateEntityType(azureResult),
                     EvaluateConfidence(azureResult));
             }
+
             yield break;
         }
 

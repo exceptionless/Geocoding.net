@@ -47,6 +47,7 @@ public abstract class BatchGeocoderTest
 
             addressSet.Remove(resultItem.Request.FormattedAddress);
         }
+
         Assert.Empty(addressSet);
     }
 
